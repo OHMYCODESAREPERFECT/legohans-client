@@ -7,6 +7,7 @@
 pub mod assets;
 pub mod font;
 pub mod i18n;
+pub mod launch;
 pub mod panorama;
 pub mod screens;
 pub mod splash;

@@ -275,7 +275,7 @@ fn main_menu(
         state.go(Screen::Options);
     }
     if widgets::button(ui, quit, state.tr("Quit Game"), visuals, true).clicked() {
-        state.go(Screen::MainMenu);
+        super::launch::quit_to_launcher();
     }
     widgets::button(ui, small_right, "", visuals, true);
     draw_bottom_icons(ui.painter(), small_left, small_right, visuals);
