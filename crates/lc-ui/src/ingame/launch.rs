@@ -40,14 +40,54 @@ pub fn launcher_path() -> Option<PathBuf> {
     is_host.then_some(current)
 }
 
+const FOCUS_SCRIPT: &str = r##"Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class LauncherFocus {
+    public delegate bool EnumWindowsProc(IntPtr h, IntPtr p);
+    [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc cb, IntPtr p);
+    [DllImport("user32.dll", CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int n);
+    [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+    [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint f);
+    static IntPtr found = IntPtr.Zero;
+    public static bool Focus(string title) {
+        found = IntPtr.Zero;
+        EnumWindows((h, p) => {
+            if (!IsWindowVisible(h)) return true;
+            var s = new StringBuilder(512);
+            GetWindowText(h, s, s.Capacity);
+            if (s.ToString() == title) { found = h; return false; }
+            return true;
+        }, IntPtr.Zero);
+        if (found == IntPtr.Zero) return false;
+        ShowWindow(found, 9);
+        SetWindowPos(found, new IntPtr(-1), 0, 0, 0, 0, 3);
+        SetForegroundWindow(found);
+        SetWindowPos(found, new IntPtr(-2), 0, 0, 0, 0, 3);
+        return true;
+    }
+}
+"@
+if ([LauncherFocus]::Focus("Legohan's Client")) { exit 0 } else { exit 1 }
+"##;
+
 /// Focus an existing launcher window on Windows.
 #[cfg(target_os = "windows")]
 fn focus_existing_launcher() -> bool {
+    let path = env::temp_dir().join(format!("lc-focus-launcher-{}.ps1", std::process::id()));
+    if std::fs::write(&path, FOCUS_SCRIPT).is_err() {
+        return false;
+    }
     Command::new("powershell")
         .args([
             "-NoProfile",
-            "-Command",
-            "Add-Type -AssemblyName Microsoft.VisualBasic; [Microsoft.VisualBasic.Interaction]::AppActivate(\"Legohan's Client\")",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-File",
+            path.to_string_lossy().as_ref(),
         ])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -72,6 +112,8 @@ pub fn quit_to_launcher() -> ! {
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn();
+        std::thread::sleep(std::time::Duration::from_millis(1200));
+        let _ = focus_existing_launcher();
     }
     std::process::exit(0);
 }
