@@ -99,10 +99,7 @@ fn header(painter: &Painter, rect: Rect, state: &MenuState, visuals: &Visuals, i
     let title = state.tr(state.screen.title());
     if !title.is_empty() {
         let h = visuals.px(28.0);
-        let title_rect = Rect::from_min_size(
-            pos2(rect.min.x, rect.min.y + visuals.px(12.0)),
-            vec2(rect.width(), h),
-        );
+        let title_rect = Rect::from_min_size(pos2(rect.min.x, rect.min.y), vec2(rect.width(), h));
         widgets::draw_text_centered(
             painter,
             title_rect,
@@ -1214,9 +1211,10 @@ fn options(
     let left_x = rect.min.x + rect.width() * 0.14;
     let right_x = rect.min.x + rect.width() * 0.58;
     let col_w = rect.width() * 0.41;
-    let bh = rect.height() * 0.072;
-    let gap = rect.height() * 0.016;
+    let bh = rect.height() * 0.083;
+    let gap = rect.height() * 0.021;
     let top = rect.min.y + rect.height() * 0.095;
+    let rows_top = rect.min.y + rect.height() * 0.36;
 
     // FOV slider and Online button.
     let fov_rect = Rect::from_min_size(pos2(left_x, top), vec2(col_w, bh));
@@ -1259,7 +1257,7 @@ fn options(
         ("Telemetry Data...", "Credits & Attribution...", None, false),
     ];
     for (i, (left, right, target, enabled)) in rows.into_iter().enumerate() {
-        let y = top + bh + gap + (bh + gap) * i as f32;
+        let y = rows_top + (bh + gap) * i as f32;
         if widgets::button(
             ui,
             Rect::from_min_size(pos2(left_x, y), vec2(col_w, bh)),
