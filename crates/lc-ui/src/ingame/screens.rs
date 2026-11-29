@@ -1201,42 +1201,99 @@ fn options(
     visuals: &Visuals,
     panorama: &mut Panorama,
 ) {
-    full_menu_scaffold(ui, rect, state, visuals, panorama);
-    let bw = visuals.px(200.0);
-    let bh = visuals.px(20.0);
-    let gap = visuals.px(4.0);
-    let body_top = rect.min.y + visuals.px(64.0);
-    let rects = column(rect, bw, bh, gap, body_top);
-    let items = [
-        (state.tr("Video Settings..."), Screen::Video),
-        (state.tr("Controls..."), Screen::Controls),
-        (state.tr("Language..."), Screen::Language),
-        (state.tr("Accessibility Settings..."), Screen::Accessibility),
-        (state.tr("Done"), Screen::MainMenu),
-    ];
-    for (r, (text, target)) in rects.into_iter().zip(items) {
-        if widgets::button(ui, r, text, visuals, true).clicked() {
-            if target == Screen::MainMenu {
-                state.back();
-            } else {
-                state.go(target);
-            }
-        }
-    }
-    let note_rect = Rect::from_center_size(
-        pos2(rect.center().x, rect.max.y - visuals.px(34.0)),
-        vec2(bw, visuals.px(12.0)),
-    );
-    visuals.font.draw_centered(
+    backdrop(
         ui.painter(),
-        note_rect,
-        state.tr("Visual-only settings"),
-        visuals.scale,
-        DIM,
+        rect,
+        visuals,
+        panorama,
+        state.yaw(),
+        state.pitch(),
+    );
+    header(ui.painter(), rect, state, visuals, false);
+
+    let left_x = rect.min.x + rect.width() * 0.14;
+    let right_x = rect.min.x + rect.width() * 0.58;
+    let col_w = rect.width() * 0.41;
+    let bh = rect.height() * 0.072;
+    let gap = rect.height() * 0.016;
+    let top = rect.min.y + rect.height() * 0.095;
+
+    // FOV slider and Online button.
+    let fov_rect = Rect::from_min_size(pos2(left_x, top), vec2(col_w, bh));
+    let mut fov_fraction = (state.settings.fov.saturating_sub(30) as f32) / 80.0;
+    widgets::slider(ui, fov_rect, &mut fov_fraction, visuals);
+    state.settings.fov = 30 + (fov_fraction * 80.0).round().clamp(0.0, 80.0) as u8;
+    let fov_text = format!("FOV: {}", state.settings.fov);
+    widgets::draw_text_centered(
+        ui.painter(),
+        fov_rect,
+        &fov_text,
+        visuals.scale + 1,
+        TEXT,
+        true,
+        visuals,
+    );
+    widgets::button(
+        ui,
+        Rect::from_min_size(pos2(right_x, top), vec2(col_w, bh)),
+        state.tr("Online..."),
+        visuals,
         true,
     );
-}
 
+    let rows: [(&str, &str, Option<Screen>, bool); 5] = [
+        ("Skin Customization...", "Music & Sounds...", None, true),
+        (
+            "Video Settings...",
+            "Controls...",
+            Some(Screen::Video),
+            true,
+        ),
+        (
+            "Language...",
+            "Chat Settings...",
+            Some(Screen::Language),
+            true,
+        ),
+        ("Resource Packs...", "Accessibility Settings...", None, true),
+        ("Telemetry Data...", "Credits & Attribution...", None, false),
+    ];
+    for (i, (left, right, target, enabled)) in rows.into_iter().enumerate() {
+        let y = top + bh + gap + (bh + gap) * i as f32;
+        if widgets::button(
+            ui,
+            Rect::from_min_size(pos2(left_x, y), vec2(col_w, bh)),
+            state.tr(left),
+            visuals,
+            enabled,
+        )
+        .clicked()
+            && let Some(screen) = target
+        {
+            state.go(screen);
+        }
+        widgets::button(
+            ui,
+            Rect::from_min_size(pos2(right_x, y), vec2(col_w, bh)),
+            state.tr(right),
+            visuals,
+            true,
+        );
+    }
+
+    let done_y = rect.max.y - bh - rect.height() * 0.02;
+    if widgets::button(
+        ui,
+        Rect::from_center_size(pos2(rect.center().x, done_y), vec2(col_w, bh)),
+        state.tr("Done"),
+        visuals,
+        true,
+    )
+    .clicked()
+    {
+        state.back();
+    }
+}
 fn full_menu_scaffold(
     ui: &mut Ui,
     rect: Rect,

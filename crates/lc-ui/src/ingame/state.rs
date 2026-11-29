@@ -146,6 +146,8 @@ pub struct VisualSettings {
     pub game_mode: u8,
     /// World type label index.
     pub world_type: u8,
+    /// Field of view, 30..=110.
+    pub fov: u8,
     /// Generate structures toggle.
     pub generate_structures: bool,
     /// Bonus chest toggle.
@@ -170,6 +172,7 @@ impl Default for VisualSettings {
             allow_cheats: false,
             game_mode: 0,
             world_type: 0,
+            fov: 90,
             generate_structures: true,
             bonus_chest: false,
         }
