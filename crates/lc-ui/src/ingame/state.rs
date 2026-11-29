@@ -111,50 +111,7 @@ impl Screen {
     ];
 }
 
-/// Placeholder language entry.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LanguageEntry {
-    /// Language code.
-    pub code: &'static str,
-    /// Display name.
-    pub name: &'static str,
-}
-
-/// Placeholder languages.
-pub const LANGUAGES: [LanguageEntry; 8] = [
-    LanguageEntry {
-        code: "en_us",
-        name: "English (United States)",
-    },
-    LanguageEntry {
-        code: "en_gb",
-        name: "English (United Kingdom)",
-    },
-    LanguageEntry {
-        code: "de_de",
-        name: "Deutsch (Deutschland)",
-    },
-    LanguageEntry {
-        code: "es_es",
-        name: "Español (España)",
-    },
-    LanguageEntry {
-        code: "fr_fr",
-        name: "Français (France)",
-    },
-    LanguageEntry {
-        code: "ja_jp",
-        name: "日本語 (日本)",
-    },
-    LanguageEntry {
-        code: "pt_br",
-        name: "Português (Brasil)",
-    },
-    LanguageEntry {
-        code: "zh_cn",
-        name: "简体中文 (中国)",
-    },
-];
+pub use super::i18n::{LANGUAGES, LanguageEntry};
 
 /// Mutable visual-only settings. Nothing here is saved or applied to gameplay.
 #[derive(Debug, Clone, PartialEq)]
@@ -234,6 +191,8 @@ pub struct MenuState {
     pub world_tab: u8,
     /// Selected language.
     pub selected_language: usize,
+    /// Scroll offset in the language list.
+    pub language_scroll: f32,
     /// World name text field.
     pub world_name: String,
     /// Cursor position in the world name field.
@@ -271,6 +230,7 @@ impl MenuState {
             transition: 0.0,
             world_tab: 0,
             selected_language: 0,
+            language_scroll: 0.0,
             world_name: "New World".to_string(),
             name_cursor: "New World".len(),
             seed: String::new(),
@@ -297,6 +257,16 @@ impl MenuState {
     pub fn yaw(&self) -> f32 {
         self.yaw_override
             .unwrap_or(PANORAMA_START_YAW + self.time * 0.012 * self.settings.panorama_speed)
+    }
+
+    /// Locale code of the selected language.
+    pub fn language_code(&self) -> &'static str {
+        super::i18n::code(self.selected_language)
+    }
+
+    /// Translate one UI key into the selected language.
+    pub fn tr(&self, key: &'static str) -> &'static str {
+        super::i18n::translate(self.selected_language, key)
     }
 
     /// Yellow phrase shown on the main menu for this launch.
@@ -373,6 +343,6 @@ mod tests {
     #[test]
     fn languages_are_non_empty_and_consistent() {
         assert!(LANGUAGES.iter().all(|l| !l.name.is_empty()));
-        assert_eq!(LANGUAGES.len(), 8);
+        assert!(LANGUAGES.len() >= 60);
     }
 }

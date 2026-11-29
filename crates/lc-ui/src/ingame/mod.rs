@@ -6,6 +6,7 @@
 
 pub mod assets;
 pub mod font;
+pub mod i18n;
 pub mod panorama;
 pub mod screens;
 pub mod splash;
@@ -42,6 +43,11 @@ impl IngameApp {
             && let Ok(tab) = tab.parse::<u8>()
         {
             state.world_tab = tab.min(2);
+        }
+        if let Ok(lang) = std::env::var("LC_INGAME_LANG")
+            && let Some(index) = state::LANGUAGES.iter().position(|entry| entry.code == lang)
+        {
+            state.selected_language = index;
         }
         let visuals = Visuals::new(ctx, state.splash());
         let panorama = Panorama::new(ctx);

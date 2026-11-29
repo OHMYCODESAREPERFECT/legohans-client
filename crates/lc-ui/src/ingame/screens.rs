@@ -4,7 +4,7 @@ use egui::{Color32, Image, Painter, Rect, Sense, Ui, pos2, vec2};
 
 use super::{
     panorama::Panorama,
-    state::{LANGUAGES, LanguageEntry, MenuState, Screen},
+    state::{LANGUAGES, MenuState, Screen},
     widgets::{self, Visuals},
 };
 
@@ -96,7 +96,7 @@ fn column(rect: Rect, width: f32, height: f32, gap: f32, top: f32) -> Vec<Rect> 
 }
 
 fn header(painter: &Painter, rect: Rect, state: &MenuState, visuals: &Visuals, inworld: bool) {
-    let title = state.screen.title();
+    let title = state.tr(state.screen.title());
     if !title.is_empty() {
         let h = visuals.px(28.0);
         let title_rect = Rect::from_min_size(
@@ -224,7 +224,11 @@ fn main_menu(
             vec2(button_w, button_h),
         ),
     ];
-    let labels = ["Singleplayer", "Multiplayer", "Minecraft Realms"];
+    let labels = [
+        state.tr("Singleplayer"),
+        state.tr("Multiplayer"),
+        state.tr("Minecraft Realms"),
+    ];
     let targets = [
         Screen::Singleplayer,
         Screen::Multiplayer,
@@ -264,11 +268,13 @@ fn main_menu(
         ),
         vec2(small_w, bottom_h),
     );
-    widgets::button(ui, small_left, "", visuals, true);
-    if widgets::button(ui, options, "Options...", visuals, true).clicked() {
+    if widgets::button(ui, small_left, "", visuals, true).clicked() {
+        state.go(Screen::Language);
+    }
+    if widgets::button(ui, options, state.tr("Options..."), visuals, true).clicked() {
         state.go(Screen::Options);
     }
-    if widgets::button(ui, quit, "Quit Game", visuals, true).clicked() {
+    if widgets::button(ui, quit, state.tr("Quit Game"), visuals, true).clicked() {
         state.go(Screen::MainMenu);
     }
     widgets::button(ui, small_right, "", visuals, true);
@@ -372,35 +378,37 @@ fn draw_realms_icons(painter: &Painter, button: Rect, visuals: &Visuals) {
 fn draw_bottom_icons(painter: &Painter, left: Rect, right: Rect, visuals: &Visuals) {
     let unit = visuals.px(2.0);
     let lc = left.center();
-    let ring = [
-        (-2, -1),
-        (-1, -2),
-        (0, -2),
-        (1, -2),
-        (2, -1),
-        (2, 0),
-        (2, 1),
-        (1, 2),
-        (0, 2),
-        (-1, 2),
-        (-2, 1),
-        (-2, 0),
-    ];
-    for (dx, dy) in ring {
-        painter.rect_filled(
-            Rect::from_min_size(
-                pos2(lc.x + dx as f32 * unit, lc.y + dy as f32 * unit),
-                vec2(unit, unit),
-            ),
-            egui::CornerRadius::ZERO,
-            Color32::from_rgb(60, 120, 180),
-        );
+    // Pixel globe: blue sphere, green land masses and a light highlight.
+    for dy in -7..=7 {
+        for dx in -7..=7 {
+            if dx * dx + dy * dy > 49 {
+                continue;
+            }
+            let land = (dx == -4 && (dy == -3 || dy == -2 || dy == -1))
+                || (dx == -3 && dy == -2)
+                || (dx == 1 && (dy == -4 || dy == -3 || dy == -2))
+                || (dx == 2 && (dy == -3 || dy == -2 || dy == -1 || dy == 0))
+                || (dx == 3 && dy == -1)
+                || (dx == -2 && (dy == 2 || dy == 3))
+                || (dx == -1 && dy == 3)
+                || (dx == 4 && dy == 2);
+            let color = if land {
+                Color32::from_rgb(80, 170, 90)
+            } else if dx < -2 && dy < -2 {
+                Color32::from_rgb(130, 190, 235)
+            } else {
+                Color32::from_rgb(45, 110, 190)
+            };
+            painter.rect_filled(
+                Rect::from_min_size(
+                    pos2(lc.x + dx as f32 * unit, lc.y + dy as f32 * unit),
+                    vec2(unit, unit),
+                ),
+                egui::CornerRadius::ZERO,
+                color,
+            );
+        }
     }
-    painter.rect_filled(
-        Rect::from_min_size(pos2(lc.x - unit, lc.y - unit), vec2(unit * 2.0, unit * 2.0)),
-        egui::CornerRadius::ZERO,
-        Color32::from_rgb(230, 230, 220),
-    );
 
     let rc = right.center();
     for (dx, dy) in [
@@ -475,7 +483,7 @@ fn multiplayer(
             pos2(rect.center().x, rect.min.y + rect.height() * 0.33),
             vec2(rect.width() * 0.8, visuals.px(18.0)),
         ),
-        "Scanning for games on your local network",
+        state.tr("Scanning for games on your local network"),
         visuals.scale + 1,
         TEXT,
         true,
@@ -508,21 +516,21 @@ fn multiplayer(
     widgets::button(
         ui,
         Rect::from_min_size(pos2(x0, row1), vec2(top_w, btn_h)),
-        "Join Server",
+        state.tr("Join Server"),
         visuals,
         false,
     );
     widgets::button(
         ui,
         Rect::from_min_size(pos2(x0 + top_w + gap, row1), vec2(top_w, btn_h)),
-        "Direct Connection",
+        state.tr("Direct Connection"),
         visuals,
         true,
     );
     widgets::button(
         ui,
         Rect::from_min_size(pos2(x0 + (top_w + gap) * 2.0, row1), vec2(top_w, btn_h)),
-        "Add Server",
+        state.tr("Add Server"),
         visuals,
         true,
     );
@@ -533,21 +541,21 @@ fn multiplayer(
     widgets::button(
         ui,
         Rect::from_min_size(pos2(x0, row2), vec2(small_w, btn_h)),
-        "Edit",
+        state.tr("Edit"),
         visuals,
         false,
     );
     widgets::button(
         ui,
         Rect::from_min_size(pos2(x0 + small_w + gap, row2), vec2(small_w, btn_h)),
-        "Delete",
+        state.tr("Delete"),
         visuals,
         false,
     );
     widgets::button(
         ui,
         Rect::from_min_size(pos2(x0 + (small_w + gap) * 2.0, row2), vec2(wide_w, btn_h)),
-        "Refresh",
+        state.tr("Refresh"),
         visuals,
         true,
     );
@@ -557,7 +565,7 @@ fn multiplayer(
             pos2(x0 + (small_w + gap) * 2.0 + wide_w + gap, row2),
             vec2(wide_w, btn_h),
         ),
-        "Back",
+        state.tr("Back"),
         visuals,
         true,
     )
@@ -771,7 +779,7 @@ fn world_editor_scaffold(
         if settings_mode {
             "Done"
         } else {
-            "Create New World"
+            state.tr("Create New World")
         },
         visuals,
         true,
@@ -783,7 +791,7 @@ fn world_editor_scaffold(
     if widgets::button(
         ui,
         Rect::from_min_size(pos2(right.min.x + visuals.px(12.0), by), vec2(bw, bh)),
-        "Cancel",
+        state.tr("Cancel"),
         visuals,
         true,
     )
@@ -866,9 +874,13 @@ fn create_world(
     let tab_y = rect.min.y + rect.height() * 0.004;
     let tab_h = rect.height() * 0.086;
     let tabs = [
-        ("Game", rect.width() * 0.069, rect.width() * 0.283),
-        ("World", rect.width() * 0.356, rect.width() * 0.293),
-        ("More", rect.width() * 0.652, rect.width() * 0.282),
+        (state.tr("Game"), rect.width() * 0.069, rect.width() * 0.283),
+        (
+            state.tr("World"),
+            rect.width() * 0.356,
+            rect.width() * 0.293,
+        ),
+        (state.tr("More"), rect.width() * 0.652, rect.width() * 0.282),
     ];
     let tab_rects: Vec<(Rect, &str)> = tabs
         .iter()
@@ -914,7 +926,7 @@ fn create_world(
         visuals.font.draw(
             ui.painter(),
             pos2(field_x, label_y),
-            "World Name",
+            state.tr("World Name"),
             visuals.scale + 1,
             TEXT,
             true,
@@ -924,13 +936,14 @@ fn create_world(
             pos2(field_x, rect.min.y + rect.height() * 0.197),
             vec2(field_w, rect.height() * 0.082),
         );
+        let name_placeholder = state.tr("World Name");
         widgets::editable_text_field(
             ui,
             field_rect,
             &mut state.world_name,
             &mut state.name_cursor,
             "world-name",
-            "World Name",
+            name_placeholder,
             visuals,
         );
 
@@ -939,7 +952,8 @@ fn create_world(
         let button_step = rect.height() * 0.117;
         let modes = ["Survival", "Creative", "Adventure", "Spectator"];
         let mode = format!(
-            "Game Mode: {}",
+            "{}: {}",
+            state.tr("Game Mode"),
             modes[state.settings.game_mode as usize % 4]
         );
         if widgets::button(
@@ -961,7 +975,7 @@ fn create_world(
                 pos2(field_x, button_y + button_step),
                 vec2(field_w, button_h),
             ),
-            &format!("Difficulty: {difficulty}"),
+            &format!("{}: {}", state.tr("Difficulty"), difficulty),
             visuals,
             true,
         )
@@ -980,7 +994,7 @@ fn create_world(
                 pos2(field_x, button_y + button_step * 2.0),
                 vec2(field_w, button_h),
             ),
-            &format!("Allow Commands: {commands}"),
+            &format!("{}: {}", state.tr("Allow Commands"), commands),
             visuals,
             true,
         )
@@ -1000,7 +1014,8 @@ fn create_world(
             "Single Biome",
         ];
         let type_text = format!(
-            "World Type: {}",
+            "{}: {}",
+            state.tr("World Type"),
             types[state.settings.world_type as usize % 5]
         );
         let top_y = rect.min.y + rect.height() * 0.13;
@@ -1019,7 +1034,7 @@ fn create_world(
         widgets::button(
             ui,
             Rect::from_min_size(pos2(wx + ww * 0.52, top_y), vec2(ww * 0.48, top_h)),
-            "Customize",
+            state.tr("Customize"),
             visuals,
             true,
         );
@@ -1028,7 +1043,7 @@ fn create_world(
         visuals.font.draw(
             ui.painter(),
             pos2(wx, seed_label_y),
-            "Seed for the world generator",
+            state.tr("Seed for the world generator"),
             visuals.scale + 1,
             TEXT,
             true,
@@ -1037,13 +1052,14 @@ fn create_world(
             pos2(wx, seed_label_y + rect.height() * 0.045),
             vec2(ww, rect.height() * 0.12),
         );
+        let seed_placeholder = state.tr("Leave blank for a random seed");
         widgets::editable_text_field(
             ui,
             seed_rect,
             &mut state.seed,
             &mut state.seed_cursor,
             "seed",
-            "Leave blank for a random seed",
+            seed_placeholder,
             visuals,
         );
 
@@ -1055,7 +1071,7 @@ fn create_world(
         visuals.font.draw(
             ui.painter(),
             pos2(wx, row_y + visuals.px(2.0)),
-            "Generate Structures",
+            state.tr("Generate Structures"),
             visuals.scale + 1,
             TEXT,
             true,
@@ -1081,7 +1097,7 @@ fn create_world(
         visuals.font.draw(
             ui.painter(),
             pos2(wx, row_y + visuals.px(2.0)),
-            "Bonus Chest",
+            state.tr("Bonus Chest"),
             visuals.scale + 1,
             TEXT,
             true,
@@ -1107,10 +1123,12 @@ fn create_world(
         let button_y = rect.min.y + rect.height() * 0.170;
         let button_h = rect.height() * 0.078;
         let button_step = rect.height() * 0.112;
-        for (i, label) in ["Game Rules", "Experiments", "Data Packs"]
-            .iter()
-            .enumerate()
-        {
+        let more_labels = [
+            state.tr("Game Rules"),
+            state.tr("Experiments"),
+            state.tr("Data Packs"),
+        ];
+        for (i, label) in more_labels.iter().enumerate() {
             widgets::button(
                 ui,
                 Rect::from_min_size(
@@ -1139,7 +1157,7 @@ fn create_world(
     if widgets::button(
         ui,
         Rect::from_min_size(pos2(create_x, bottom_y), vec2(bottom_w, bottom_h)),
-        "Create New World",
+        state.tr("Create New World"),
         visuals,
         true,
     )
@@ -1150,7 +1168,7 @@ fn create_world(
     if widgets::button(
         ui,
         Rect::from_min_size(pos2(cancel_x, bottom_y), vec2(bottom_w, bottom_h)),
-        "Cancel",
+        state.tr("Cancel"),
         visuals,
         true,
     )
@@ -1184,11 +1202,11 @@ fn options(
     let body_top = rect.min.y + visuals.px(64.0);
     let rects = column(rect, bw, bh, gap, body_top);
     let items = [
-        ("Video Settings...", Screen::Video),
-        ("Controls...", Screen::Controls),
-        ("Language...", Screen::Language),
-        ("Accessibility Settings...", Screen::Accessibility),
-        ("Done", Screen::MainMenu),
+        (state.tr("Video Settings..."), Screen::Video),
+        (state.tr("Controls..."), Screen::Controls),
+        (state.tr("Language..."), Screen::Language),
+        (state.tr("Accessibility Settings..."), Screen::Accessibility),
+        (state.tr("Done"), Screen::MainMenu),
     ];
     for (r, (text, target)) in rects.into_iter().zip(items) {
         if widgets::button(ui, r, text, visuals, true).clicked() {
@@ -1206,7 +1224,7 @@ fn options(
     visuals.font.draw_centered(
         ui.painter(),
         note_rect,
-        "Visual-only settings",
+        state.tr("Visual-only settings"),
         visuals.scale,
         DIM,
         true,
@@ -1432,45 +1450,138 @@ fn language(
     visuals: &Visuals,
     panorama: &mut Panorama,
 ) {
-    full_menu_scaffold(ui, rect, state, visuals, panorama);
-    let area = Rect::from_center_size(
-        rect.center(),
-        vec2(
-            (visuals.px(360.0)).min(rect.width() - visuals.px(20.0)),
-            (rect.height() - visuals.px(70.0)).max(visuals.px(120.0)),
-        ),
-    );
-    let field = Rect::from_min_size(
-        pos2(area.min.x + visuals.px(8.0), area.min.y + visuals.px(8.0)),
-        vec2(area.width() - visuals.px(16.0), visuals.px(20.0)),
-    );
-    widgets::text_field(ui, field, "Search languages...", visuals);
-    let list_top = field.max.y + visuals.px(8.0);
-    widgets::list_background(
+    backdrop(
         ui.painter(),
-        Rect::from_min_max(
-            pos2(area.min.x + visuals.px(8.0), list_top),
-            pos2(area.max.x - visuals.px(8.0), area.max.y - visuals.px(30.0)),
-        ),
+        rect,
         visuals,
-        false,
+        panorama,
+        state.yaw(),
+        state.pitch(),
     );
-    let row_h = visuals.px(18.0);
-    for (i, entry) in LANGUAGES.iter().enumerate() {
-        let y = list_top + visuals.px(4.0) + i as f32 * (row_h + visuals.px(2.0));
-        let row = Rect::from_min_size(
-            pos2(area.min.x + visuals.px(10.0), y),
-            vec2(area.width() - visuals.px(28.0), row_h),
+    header(ui.painter(), rect, state, visuals, false);
+    footer(ui.painter(), rect, state, visuals, false);
+
+    let search = Rect::from_center_size(
+        pos2(rect.center().x, rect.min.y + rect.height() * 0.13),
+        vec2(rect.width() * 0.47, visuals.px(20.0)),
+    );
+    widgets::text_field(ui, search, state.tr("Search languages..."), visuals);
+
+    let top = rect.min.y + rect.height() * 0.22;
+    let bottom = rect.max.y - visuals.px(70.0);
+    let left = Rect::from_min_max(
+        pos2(rect.min.x + rect.width() * 0.01, top),
+        pos2(rect.center().x - rect.width() * 0.01, bottom),
+    );
+    let right = Rect::from_min_max(
+        pos2(rect.center().x + rect.width() * 0.01, top),
+        pos2(rect.max.x - rect.width() * 0.01, bottom),
+    );
+    widgets::list_background(ui.painter(), left, visuals, false);
+    widgets::list_background(ui.painter(), right, visuals, false);
+
+    for (panel, title) in [(left, "Available"), (right, "Selected")] {
+        let head = Rect::from_min_size(
+            pos2(panel.min.x, panel.min.y - visuals.px(20.0)),
+            vec2(panel.width(), visuals.px(18.0)),
         );
-        draw_language_row(ui, row, i, entry, state, visuals);
+        visuals.font.draw_centered(
+            ui.painter(),
+            head,
+            state.tr(title),
+            visuals.scale + 1,
+            TEXT,
+            true,
+        );
+        let underline = Rect::from_min_size(
+            pos2(head.center().x - visuals.px(18.0), head.max.y),
+            vec2(visuals.px(36.0), visuals.px(1.0)),
+        );
+        ui.painter()
+            .rect_filled(underline, egui::CornerRadius::ZERO, Color32::WHITE);
     }
+
+    let row_h = visuals.px(17.0);
+    let step = row_h + visuals.px(2.0);
+    let visible = ((left.height() - visuals.px(8.0)) / step).floor().max(1.0) as usize;
+    if ui.rect_contains_pointer(left) {
+        let delta = ui.input(|input| input.raw_scroll_delta.y);
+        state.language_scroll = (state.language_scroll + delta)
+            .clamp(0.0, (LANGUAGES.len().saturating_sub(visible)) as f32 * step);
+    }
+    let first = (state.language_scroll / step).floor() as usize;
+    let frac = state.language_scroll - first as f32 * step;
+    for offset in 0..visible {
+        let index = first + offset;
+        if index >= LANGUAGES.len() {
+            break;
+        }
+        let row = Rect::from_min_size(
+            pos2(
+                left.min.x + visuals.px(4.0),
+                left.min.y + visuals.px(4.0) + offset as f32 * step - frac,
+            ),
+            vec2(left.width() - visuals.px(8.0), row_h),
+        );
+        let entry = LANGUAGES[index];
+        let response = ui.interact(row, ui.id().with(("language-row", index)), Sense::click());
+        if response.clicked() {
+            state.selected_language = index;
+        }
+        if index == state.selected_language {
+            ui.painter().rect_filled(
+                row,
+                egui::CornerRadius::ZERO,
+                Color32::from_rgba_premultiplied(80, 100, 140, 130),
+            );
+        }
+        visuals.font.draw(
+            ui.painter(),
+            row.min + vec2(visuals.px(3.0), 0.0),
+            entry.name,
+            visuals.scale,
+            if index == state.selected_language {
+                GOLD
+            } else {
+                TEXT
+            },
+            true,
+        );
+        visuals.font.draw(
+            ui.painter(),
+            row.min + vec2(visuals.px(3.0), visuals.px(9.0)),
+            entry.native,
+            visuals.scale - 1,
+            DIM,
+            false,
+        );
+    }
+
+    let selected = LANGUAGES[state.selected_language.min(LANGUAGES.len() - 1)];
+    visuals.font.draw(
+        ui.painter(),
+        right.min + vec2(visuals.px(12.0), visuals.px(12.0)),
+        selected.name,
+        visuals.scale + 1,
+        TEXT,
+        true,
+    );
+    visuals.font.draw(
+        ui.painter(),
+        right.min + vec2(visuals.px(12.0), visuals.px(32.0)),
+        selected.code,
+        visuals.scale,
+        DIM,
+        true,
+    );
+
     if widgets::button(
         ui,
         Rect::from_center_size(
-            pos2(area.center().x, area.max.y - visuals.px(14.0)),
-            vec2(visuals.px(200.0), visuals.px(20.0)),
+            pos2(rect.center().x, rect.max.y - visuals.px(34.0)),
+            vec2(visuals.px(260.0), visuals.px(24.0)),
         ),
-        "Done",
+        state.tr("Done"),
         visuals,
         true,
     )
@@ -1479,46 +1590,6 @@ fn language(
         state.back();
     }
 }
-
-fn draw_language_row(
-    ui: &mut Ui,
-    row: Rect,
-    index: usize,
-    entry: &LanguageEntry,
-    state: &mut MenuState,
-    visuals: &Visuals,
-) {
-    let response = ui.interact(row, ui.id().with(("lang", index)), Sense::click());
-    if index == state.selected_language {
-        ui.painter().rect_filled(
-            row,
-            egui::CornerRadius::ZERO,
-            Color32::from_rgba_premultiplied(80, 100, 140, 120),
-        );
-    } else if response.hovered() {
-        ui.painter().rect_filled(
-            row,
-            egui::CornerRadius::ZERO,
-            Color32::from_rgba_premultiplied(70, 70, 80, 80),
-        );
-    }
-    if response.clicked() {
-        state.selected_language = index;
-    }
-    visuals.font.draw(
-        ui.painter(),
-        row.min + vec2(visuals.px(4.0), visuals.px(3.0)),
-        entry.name,
-        visuals.scale,
-        if index == state.selected_language {
-            GOLD
-        } else {
-            TEXT
-        },
-        true,
-    );
-}
-
 fn accessibility(
     ui: &mut Ui,
     rect: Rect,
