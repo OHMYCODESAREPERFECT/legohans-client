@@ -193,6 +193,10 @@ pub struct MenuState {
     pub selected_language: usize,
     /// Scroll offset in the language list.
     pub language_scroll: f32,
+    /// Language search query.
+    pub language_search: String,
+    /// Cursor position in the language search field.
+    pub language_search_cursor: usize,
     /// World name text field.
     pub world_name: String,
     /// Cursor position in the world name field.
@@ -231,6 +235,8 @@ impl MenuState {
             world_tab: 0,
             selected_language: super::i18n::default_index(),
             language_scroll: 0.0,
+            language_search: String::new(),
+            language_search_cursor: 0,
             world_name: "New World".to_string(),
             name_cursor: "New World".len(),
             seed: String::new(),

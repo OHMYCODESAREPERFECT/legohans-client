@@ -1471,7 +1471,28 @@ fn language(
         pos2(rect.center().x, rect.min.y + rect.height() * 0.13),
         vec2(rect.width() * 0.47, visuals.px(20.0)),
     );
-    widgets::text_field(ui, search, state.tr("Search languages..."), visuals);
+    let search_placeholder = state.tr("Search languages...");
+    widgets::editable_text_field(
+        ui,
+        search,
+        &mut state.language_search,
+        &mut state.language_search_cursor,
+        "language-search",
+        search_placeholder,
+        visuals,
+    );
+    let query = state.language_search.trim().to_lowercase();
+    let filtered: Vec<usize> = LANGUAGES
+        .iter()
+        .enumerate()
+        .filter(|(_, entry)| {
+            query.is_empty()
+                || entry.name.to_lowercase().contains(&query)
+                || entry.native.to_lowercase().contains(&query)
+                || entry.code.contains(&query)
+        })
+        .map(|(index, _)| index)
+        .collect();
 
     let top = rect.min.y + rect.height() * 0.22;
     let bottom = rect.max.y - visuals.px(70.0);
@@ -1512,16 +1533,28 @@ fn language(
     let visible = ((left.height() - visuals.px(8.0)) / step).floor().max(1.0) as usize;
     if ui.rect_contains_pointer(left) {
         let delta = ui.input(|input| input.raw_scroll_delta.y);
-        state.language_scroll = (state.language_scroll + delta)
-            .clamp(0.0, (LANGUAGES.len().saturating_sub(visible)) as f32 * step);
+        state.language_scroll += delta;
     }
+    let max_scroll = filtered.len().saturating_sub(visible) as f32 * step;
+    state.language_scroll = state.language_scroll.clamp(0.0, max_scroll);
     let first = (state.language_scroll / step).floor() as usize;
     let frac = state.language_scroll - first as f32 * step;
+    if filtered.is_empty() {
+        widgets::draw_text_centered(
+            ui.painter(),
+            left,
+            "No languages found.",
+            visuals.scale,
+            DIM,
+            true,
+            visuals,
+        );
+    }
     for offset in 0..visible {
-        let index = first + offset;
-        if index >= LANGUAGES.len() {
-            break;
-        }
+        let index = match filtered.get(first + offset) {
+            Some(index) => *index,
+            None => break,
+        };
         let row = Rect::from_min_size(
             pos2(
                 left.min.x + visuals.px(4.0),
