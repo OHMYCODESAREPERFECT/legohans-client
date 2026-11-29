@@ -42,6 +42,12 @@ pub enum Screen {
     Video,
     /// Controls screen.
     Controls,
+    /// Skin customization screen.
+    SkinCustomization,
+    /// Online options screen.
+    OnlineOptions,
+    /// Credits and attribution screen.
+    Credits,
     /// Language selection.
     Language,
     /// Accessibility settings.
@@ -63,6 +69,9 @@ impl Screen {
             Self::Options => "options",
             Self::Video => "video",
             Self::Controls => "controls",
+            Self::SkinCustomization => "skin-customization",
+            Self::OnlineOptions => "online-options",
+            Self::Credits => "credits",
             Self::Language => "language",
             Self::Accessibility => "accessibility",
             Self::Pause => "pause",
@@ -81,6 +90,9 @@ impl Screen {
             Self::Options => "Options",
             Self::Video => "Video Settings",
             Self::Controls => "Controls",
+            Self::SkinCustomization => "Skin Customization",
+            Self::OnlineOptions => "Online Options",
+            Self::Credits => "Credits and Attribution",
             Self::Language => "Language",
             Self::Accessibility => "Accessibility Settings",
             Self::Pause => "Game Paused",
@@ -95,7 +107,7 @@ impl Screen {
     }
 
     /// All screens, in a stable order used by tests and capture tooling.
-    pub const ALL: [Self; 12] = [
+    pub const ALL: [Self; 15] = [
         Self::Loading,
         Self::MainMenu,
         Self::Singleplayer,
@@ -105,6 +117,9 @@ impl Screen {
         Self::Options,
         Self::Video,
         Self::Controls,
+        Self::SkinCustomization,
+        Self::OnlineOptions,
+        Self::Credits,
         Self::Language,
         Self::Accessibility,
         Self::Pause,
@@ -210,6 +225,40 @@ pub struct MenuState {
     pub seed_cursor: usize,
     /// Mutable visual settings.
     pub settings: VisualSettings,
+    /// Cape layer enabled.
+    pub skin_cape: bool,
+    /// Jacket layer enabled.
+    pub skin_jacket: bool,
+    /// Left sleeve layer enabled.
+    pub skin_left_sleeve: bool,
+    /// Right sleeve layer enabled.
+    pub skin_right_sleeve: bool,
+    /// Left pant leg layer enabled.
+    pub skin_left_pant: bool,
+    /// Right pant leg layer enabled.
+    pub skin_right_pant: bool,
+    /// Hat layer enabled.
+    pub skin_hat: bool,
+    /// Whether the main hand is right.
+    pub main_hand_right: bool,
+    /// Sneak is hold instead of toggle.
+    pub sneak_hold: bool,
+    /// Sprint is toggle instead of hold.
+    pub sprint_toggle: bool,
+    /// Attack is hold instead of toggle.
+    pub attack_hold: bool,
+    /// Use item is hold instead of toggle.
+    pub use_hold: bool,
+    /// Auto-jump enabled.
+    pub auto_jump: bool,
+    /// Operator items tab enabled.
+    pub operator_items_tab: bool,
+    /// Sprint window slider, 0..=1.
+    pub sprint_window: f32,
+    /// Realms news and invites enabled.
+    pub realms_news: bool,
+    /// Server listings enabled.
+    pub allow_server_listings: bool,
     /// Optional fixed panorama yaw for deterministic captures.
     pub yaw_override: Option<f32>,
     /// Optional fixed panorama pitch for deterministic captures.
@@ -245,6 +294,23 @@ impl MenuState {
             seed: String::new(),
             seed_cursor: 0,
             settings: VisualSettings::default(),
+            skin_cape: true,
+            skin_jacket: true,
+            skin_left_sleeve: true,
+            skin_right_sleeve: true,
+            skin_left_pant: true,
+            skin_right_pant: true,
+            skin_hat: true,
+            main_hand_right: true,
+            sneak_hold: true,
+            sprint_toggle: true,
+            attack_hold: true,
+            use_hold: true,
+            auto_jump: false,
+            operator_items_tab: false,
+            sprint_window: 0.5,
+            realms_news: true,
+            allow_server_listings: true,
             yaw_override: None,
             pitch_override: None,
             splash_index: random_splash_index(),

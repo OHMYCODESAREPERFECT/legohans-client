@@ -162,7 +162,7 @@ mod tests {
 
     #[test]
     fn starting_screens_are_covered() {
-        assert_eq!(Screen::ALL.len(), 12);
+        assert_eq!(Screen::ALL.len(), 15);
         assert!(Screen::ALL.contains(&Screen::MainMenu));
         assert!(Screen::ALL.contains(&Screen::Pause));
     }

@@ -12,6 +12,15 @@ const TEXT: Color32 = Color32::from_rgb(255, 255, 255);
 const DIM: Color32 = Color32::from_rgb(170, 170, 170);
 const GOLD: Color32 = Color32::from_rgb(255, 220, 90);
 
+type OptionRow = (
+    &'static str,
+    &'static str,
+    Option<Screen>,
+    Option<Screen>,
+    bool,
+);
+type SkinRow = (&'static str, &'static str, fn(&mut MenuState));
+
 /// Dispatch one frame to the current screen.
 pub fn show(
     ui: &mut Ui,
@@ -30,6 +39,9 @@ pub fn show(
         Screen::Options => options(ui, rect, state, visuals, panorama),
         Screen::Video => video(ui, rect, state, visuals, panorama),
         Screen::Controls => controls(ui, rect, state, visuals, panorama),
+        Screen::SkinCustomization => skin_customization(ui, rect, state, visuals, panorama),
+        Screen::OnlineOptions => online_options(ui, rect, state, visuals, panorama),
+        Screen::Credits => credits(ui, rect, state, visuals, panorama),
         Screen::Language => language(ui, rect, state, visuals, panorama),
         Screen::Accessibility => accessibility(ui, rect, state, visuals, panorama),
         Screen::Pause => pause(ui, rect, state, visuals),
@@ -1237,32 +1249,56 @@ fn options(
         true,
         visuals,
     );
-    widgets::button(
+    if widgets::button(
         ui,
         Rect::from_min_size(pos2(right_x, top), vec2(col_w, bh)),
         state.tr("Online..."),
         visuals,
         true,
-    );
+    )
+    .clicked()
+    {
+        state.go(Screen::OnlineOptions);
+    }
 
-    let rows: [(&str, &str, Option<Screen>, bool); 5] = [
-        ("Skin Customization...", "Music & Sounds...", None, true),
+    let rows: [OptionRow; 5] = [
+        (
+            "Skin Customization...",
+            "Music & Sounds...",
+            Some(Screen::SkinCustomization),
+            None,
+            true,
+        ),
         (
             "Video Settings...",
             "Controls...",
             Some(Screen::Video),
+            Some(Screen::Controls),
             true,
         ),
         (
             "Language...",
             "Chat Settings...",
             Some(Screen::Language),
+            None,
             true,
         ),
-        ("Resource Packs...", "Accessibility Settings...", None, true),
-        ("Telemetry Data...", "Credits & Attribution...", None, false),
+        (
+            "Resource Packs...",
+            "Accessibility Settings...",
+            None,
+            None,
+            true,
+        ),
+        (
+            "Telemetry Data...",
+            "Credits & Attribution...",
+            None,
+            Some(Screen::Credits),
+            false,
+        ),
     ];
-    for (i, (left, right, target, enabled)) in rows.into_iter().enumerate() {
+    for (i, (left, right, left_target, right_target, enabled)) in rows.into_iter().enumerate() {
         let y = rows_top + (bh + gap) * i as f32;
         if widgets::button(
             ui,
@@ -1272,17 +1308,22 @@ fn options(
             enabled,
         )
         .clicked()
-            && let Some(screen) = target
+            && let Some(screen) = left_target
         {
             state.go(screen);
         }
-        widgets::button(
+        if widgets::button(
             ui,
             Rect::from_min_size(pos2(right_x, y), vec2(col_w, bh)),
             state.tr(right),
             visuals,
             true,
-        );
+        )
+        .clicked()
+            && let Some(screen) = right_target
+        {
+            state.go(screen);
+        }
     }
 
     let done_y = rect.max.y - bh - rect.height() * 0.02;
@@ -1421,6 +1462,60 @@ fn video(
     }
 }
 
+fn settings_page(
+    ui: &mut Ui,
+    rect: Rect,
+    state: &mut MenuState,
+    visuals: &Visuals,
+    panorama: &mut Panorama,
+) {
+    backdrop(
+        ui.painter(),
+        rect,
+        visuals,
+        panorama,
+        state.yaw(),
+        state.pitch(),
+    );
+    header(ui.painter(), rect, state, visuals, false);
+    let line_y = rect.max.y - rect.height() * 0.13;
+    ui.painter().rect_filled(
+        Rect::from_min_size(
+            pos2(rect.min.x, line_y),
+            vec2(rect.width(), visuals.px(1.0)),
+        ),
+        egui::CornerRadius::ZERO,
+        Color32::from_gray(70),
+    );
+}
+
+fn settings_done(ui: &mut Ui, rect: Rect, state: &mut MenuState, visuals: &Visuals) -> bool {
+    let bh = rect.height() * 0.072;
+    widgets::button(
+        ui,
+        Rect::from_center_size(
+            pos2(rect.center().x, rect.max.y - bh - rect.height() * 0.02),
+            vec2(rect.width() * 0.30, bh),
+        ),
+        state.tr("Done"),
+        visuals,
+        true,
+    )
+    .clicked()
+}
+
+fn centered_columns(rect: Rect) -> (f32, f32, f32) {
+    let col_w = rect.width() * 0.40;
+    let gap = rect.width() * 0.03;
+    let group = col_w * 2.0 + gap;
+    let left = rect.center().x - group / 2.0;
+    (left, left + col_w + gap, col_w)
+}
+
+fn toggle_label(prefix: &str, value: bool) -> String {
+    format!("{}: {}", prefix, if value { "ON" } else { "OFF" })
+}
+
 fn controls(
     ui: &mut Ui,
     rect: Rect,
@@ -1428,88 +1523,266 @@ fn controls(
     visuals: &Visuals,
     panorama: &mut Panorama,
 ) {
-    full_menu_scaffold(ui, rect, state, visuals, panorama);
-    let area = Rect::from_center_size(
-        rect.center(),
-        vec2(
-            (visuals.px(360.0)).min(rect.width() - visuals.px(20.0)),
-            (rect.height() - visuals.px(70.0)).max(visuals.px(120.0)),
-        ),
+    settings_page(ui, rect, state, visuals, panorama);
+    let (left_x, right_x, col_w) = centered_columns(rect);
+    let bh = rect.height() * 0.075;
+    let gap = rect.height() * 0.018;
+    let top = rect.min.y + rect.height() * 0.13;
+
+    widgets::button(
+        ui,
+        Rect::from_min_size(pos2(left_x, top), vec2(col_w, bh)),
+        state.tr("Mouse Settings..."),
+        visuals,
+        true,
     );
-    widgets::list_background(ui.painter(), area, visuals, false);
-    let binds = [
-        ("Forward", "W"),
-        ("Left", "A"),
-        ("Backward", "S"),
-        ("Right", "D"),
-        ("Jump", "Space"),
-        ("Sneak", "Shift"),
-        ("Sprint", "Ctrl"),
-        ("Attack", "LMB"),
-        ("Use Item", "RMB"),
-        ("Inventory", "E"),
-        ("Drop Item", "Q"),
-        ("Pause Menu", "Esc"),
-    ];
-    let row_h = visuals.px(22.0);
-    for (i, (name, key)) in binds.iter().enumerate() {
-        let y = area.min.y + visuals.px(6.0) + i as f32 * (row_h + visuals.px(2.0));
-        if y + row_h > area.max.y - visuals.px(30.0) {
-            break;
-        }
-        let row = Rect::from_min_size(
-            pos2(area.min.x + visuals.px(8.0), y),
-            vec2(area.width() - visuals.px(24.0), row_h),
-        );
-        let button_rect = Rect::from_min_size(
-            pos2(row.max.x - visuals.px(120.0), row.min.y),
-            vec2(visuals.px(120.0), row_h),
-        );
-        widgets::label(
-            ui.painter(),
-            name,
-            row.min + vec2(visuals.px(2.0), visuals.px(5.0)),
-            visuals,
-            TEXT,
-        );
-        widgets::button(ui, button_rect, key, visuals, true);
-    }
-    let bar = Rect::from_min_size(
-        pos2(area.max.x - visuals.px(8.0), area.min.y + visuals.px(6.0)),
-        vec2(visuals.px(6.0), area.height() - visuals.px(36.0)),
+    widgets::button(
+        ui,
+        Rect::from_min_size(pos2(right_x, top), vec2(col_w, bh)),
+        state.tr("Key Binds..."),
+        visuals,
+        true,
     );
-    widgets::scrollbar(ui.painter(), bar, 0.0, visuals);
-    let by = area.max.y - visuals.px(26.0);
+
+    let row1 = top + bh + gap;
+    let sneak = if state.sneak_hold { "Hold" } else { "Toggle" };
     if widgets::button(
         ui,
-        Rect::from_center_size(
-            pos2(area.center().x - visuals.px(100.0), by),
-            vec2(visuals.px(180.0), visuals.px(20.0)),
-        ),
-        "Reset Keys",
+        Rect::from_min_size(pos2(left_x, row1), vec2(col_w, bh)),
+        &format!("Sneak: {sneak}"),
         visuals,
         true,
     )
     .clicked()
     {
-        state.time += 0.0;
+        state.sneak_hold = !state.sneak_hold;
     }
+    let sprint = if state.sprint_toggle {
+        "Toggle"
+    } else {
+        "Hold"
+    };
     if widgets::button(
         ui,
-        Rect::from_center_size(
-            pos2(area.center().x + visuals.px(100.0), by),
-            vec2(visuals.px(180.0), visuals.px(20.0)),
-        ),
-        "Done",
+        Rect::from_min_size(pos2(right_x, row1), vec2(col_w, bh)),
+        &format!("Sprint: {sprint}"),
         visuals,
         true,
     )
     .clicked()
     {
+        state.sprint_toggle = !state.sprint_toggle;
+    }
+
+    let row2 = row1 + bh + gap;
+    let attack = if state.attack_hold { "Hold" } else { "Toggle" };
+    if widgets::button(
+        ui,
+        Rect::from_min_size(pos2(left_x, row2), vec2(col_w, bh)),
+        &format!("Attack/Destroy: {attack}"),
+        visuals,
+        true,
+    )
+    .clicked()
+    {
+        state.attack_hold = !state.attack_hold;
+    }
+    let use_item = if state.use_hold { "Hold" } else { "Toggle" };
+    if widgets::button(
+        ui,
+        Rect::from_min_size(pos2(right_x, row2), vec2(col_w, bh)),
+        &format!("Use Item/Place Block: {use_item}"),
+        visuals,
+        true,
+    )
+    .clicked()
+    {
+        state.use_hold = !state.use_hold;
+    }
+
+    let row3 = row2 + bh + gap;
+    if widgets::button(
+        ui,
+        Rect::from_min_size(pos2(left_x, row3), vec2(col_w, bh)),
+        &toggle_label("Auto-Jump", state.auto_jump),
+        visuals,
+        true,
+    )
+    .clicked()
+    {
+        state.auto_jump = !state.auto_jump;
+    }
+    let sprint_rect = Rect::from_min_size(pos2(right_x, row3), vec2(col_w, bh));
+    widgets::slider(ui, sprint_rect, &mut state.sprint_window, visuals);
+    widgets::draw_text_centered(
+        ui.painter(),
+        sprint_rect,
+        "Sprint Window: ?",
+        visuals.scale + 1,
+        TEXT,
+        true,
+        visuals,
+    );
+
+    let row4 = row3 + bh + gap;
+    if widgets::button(
+        ui,
+        Rect::from_min_size(pos2(left_x, row4), vec2(col_w, bh)),
+        &toggle_label("Operator Items Tab", state.operator_items_tab),
+        visuals,
+        true,
+    )
+    .clicked()
+    {
+        state.operator_items_tab = !state.operator_items_tab;
+    }
+
+    if settings_done(ui, rect, state, visuals) {
         state.back();
     }
 }
 
+fn skin_customization(
+    ui: &mut Ui,
+    rect: Rect,
+    state: &mut MenuState,
+    visuals: &Visuals,
+    panorama: &mut Panorama,
+) {
+    settings_page(ui, rect, state, visuals, panorama);
+    let (left_x, right_x, col_w) = centered_columns(rect);
+    let bh = rect.height() * 0.075;
+    let gap = rect.height() * 0.018;
+    let top = rect.min.y + rect.height() * 0.13;
+
+    let rows: [SkinRow; 4] = [
+        ("Cape", "Jacket", |s| s.skin_cape = !s.skin_cape),
+        ("Left Sleeve", "Right Sleeve", |s| {
+            s.skin_left_sleeve = !s.skin_left_sleeve
+        }),
+        ("Left Pant Leg", "Right Pant Leg", |s| {
+            s.skin_left_pant = !s.skin_left_pant
+        }),
+        ("Hat", "Main Hand", |s| s.skin_hat = !s.skin_hat),
+    ];
+    let values = [
+        (state.skin_cape, state.skin_jacket),
+        (state.skin_left_sleeve, state.skin_right_sleeve),
+        (state.skin_left_pant, state.skin_right_pant),
+        (state.skin_hat, state.main_hand_right),
+    ];
+    for (i, ((left, right, toggle), (left_value, right_value))) in
+        rows.into_iter().zip(values.into_iter()).enumerate()
+    {
+        let y = top + (bh + gap) * i as f32;
+        let right_text = if i == 3 {
+            format!("Main Hand: {}", if right_value { "Right" } else { "Left" })
+        } else {
+            toggle_label(right, right_value)
+        };
+        if widgets::button(
+            ui,
+            Rect::from_min_size(pos2(left_x, y), vec2(col_w, bh)),
+            &toggle_label(left, left_value),
+            visuals,
+            true,
+        )
+        .clicked()
+        {
+            toggle(state);
+        }
+        if widgets::button(
+            ui,
+            Rect::from_min_size(pos2(right_x, y), vec2(col_w, bh)),
+            &right_text,
+            visuals,
+            true,
+        )
+        .clicked()
+        {
+            match i {
+                0 => state.skin_jacket = !state.skin_jacket,
+                1 => state.skin_right_sleeve = !state.skin_right_sleeve,
+                2 => state.skin_right_pant = !state.skin_right_pant,
+                _ => state.main_hand_right = !state.main_hand_right,
+            }
+        }
+    }
+
+    if settings_done(ui, rect, state, visuals) {
+        state.back();
+    }
+}
+
+fn online_options(
+    ui: &mut Ui,
+    rect: Rect,
+    state: &mut MenuState,
+    visuals: &Visuals,
+    panorama: &mut Panorama,
+) {
+    settings_page(ui, rect, state, visuals, panorama);
+    let (left_x, right_x, col_w) = centered_columns(rect);
+    let bh = rect.height() * 0.072;
+    let top = rect.min.y + rect.height() * 0.13;
+
+    if widgets::button(
+        ui,
+        Rect::from_min_size(pos2(left_x, top), vec2(col_w, bh)),
+        &toggle_label("Realms News & Invites", state.realms_news),
+        visuals,
+        true,
+    )
+    .clicked()
+    {
+        state.realms_news = !state.realms_news;
+    }
+    if widgets::button(
+        ui,
+        Rect::from_min_size(pos2(right_x, top), vec2(col_w, bh)),
+        &toggle_label("Allow Server Listings", state.allow_server_listings),
+        visuals,
+        true,
+    )
+    .clicked()
+    {
+        state.allow_server_listings = !state.allow_server_listings;
+    }
+
+    if settings_done(ui, rect, state, visuals) {
+        state.back();
+    }
+}
+
+fn credits(
+    ui: &mut Ui,
+    rect: Rect,
+    state: &mut MenuState,
+    visuals: &Visuals,
+    panorama: &mut Panorama,
+) {
+    settings_page(ui, rect, state, visuals, panorama);
+    let col_w = rect.width() * 0.30;
+    let bh = rect.height() * 0.075;
+    let gap = rect.height() * 0.02;
+    let top = rect.min.y + rect.height() * 0.24;
+    for (i, label) in ["Credits", "Attribution", "Licenses"].iter().enumerate() {
+        widgets::button(
+            ui,
+            Rect::from_min_size(
+                pos2(rect.center().x - col_w / 2.0, top + (bh + gap) * i as f32),
+                vec2(col_w, bh),
+            ),
+            state.tr(label),
+            visuals,
+            true,
+        );
+    }
+
+    if settings_done(ui, rect, state, visuals) {
+        state.back();
+    }
+}
 fn language(
     ui: &mut Ui,
     rect: Rect,
