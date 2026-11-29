@@ -334,7 +334,7 @@ pub const LANGUAGES: &[LanguageEntry] = &[
     LanguageEntry {
         code: "vi_vn",
         name: "Vietnamese",
-        native: "Tiếng Việt",
+        native: "Vietnamese",
     },
     LanguageEntry {
         code: "zh_cn",
@@ -351,7 +351,145 @@ pub const LANGUAGES: &[LanguageEntry] = &[
         name: "Zulu",
         native: "isiZulu",
     },
+    LanguageEntry {
+        code: "br_fr",
+        name: "Breton",
+        native: "Brezhoneg",
+    },
+    LanguageEntry {
+        code: "brh",
+        name: "Bruh",
+        native: "Bruh",
+    },
+    LanguageEntry {
+        code: "fa_ir",
+        name: "Persian",
+        native: "Persian",
+    },
+    LanguageEntry {
+        code: "fo_fo",
+        name: "Faroese",
+        native: "Faroese",
+    },
+    LanguageEntry {
+        code: "fy_nl",
+        name: "Frisian",
+        native: "Frysk",
+    },
+    LanguageEntry {
+        code: "hy_am",
+        name: "Armenian",
+        native: "Armenian",
+    },
+    LanguageEntry {
+        code: "jv_id",
+        name: "Javanese",
+        native: "Javanese",
+    },
+    LanguageEntry {
+        code: "kk_kz",
+        name: "Kazakh",
+        native: "Kazakh",
+    },
+    LanguageEntry {
+        code: "km_kh",
+        name: "Khmer",
+        native: "Khmer",
+    },
+    LanguageEntry {
+        code: "kn_in",
+        name: "Kannada",
+        native: "Kannada",
+    },
+    LanguageEntry {
+        code: "ku_tr",
+        name: "Kurdish",
+        native: "Kurdish",
+    },
+    LanguageEntry {
+        code: "ky_kg",
+        name: "Kyrgyz",
+        native: "Kyrgyz",
+    },
+    LanguageEntry {
+        code: "la_la",
+        name: "Latin",
+        native: "Latina",
+    },
+    LanguageEntry {
+        code: "lb_lu",
+        name: "Luxembourgish",
+        native: "Luxembourgish",
+    },
+    LanguageEntry {
+        code: "lo_la",
+        name: "Lao",
+        native: "Lao",
+    },
+    LanguageEntry {
+        code: "mg_mg",
+        name: "Malagasy",
+        native: "Malagasy",
+    },
+    LanguageEntry {
+        code: "ml_in",
+        name: "Malayalam",
+        native: "Malayalam",
+    },
+    LanguageEntry {
+        code: "mn_mz",
+        name: "Mongolian",
+        native: "Mongolian",
+    },
+    LanguageEntry {
+        code: "mr_in",
+        name: "Marathi",
+        native: "Marathi",
+    },
+    LanguageEntry {
+        code: "mt_mt",
+        name: "Maltese",
+        native: "Malti",
+    },
+    LanguageEntry {
+        code: "my_mm",
+        name: "Burmese",
+        native: "Burmese",
+    },
+    LanguageEntry {
+        code: "pa_in",
+        name: "Punjabi",
+        native: "Punjabi",
+    },
+    LanguageEntry {
+        code: "ta_in",
+        name: "Tamil",
+        native: "Tamil",
+    },
+    LanguageEntry {
+        code: "te_in",
+        name: "Telugu",
+        native: "Telugu",
+    },
+    LanguageEntry {
+        code: "ur_pk",
+        name: "Urdu",
+        native: "Urdu",
+    },
+    LanguageEntry {
+        code: "uz_uz",
+        name: "Uzbek",
+        native: "Uzbek",
+    },
 ];
+
+/// Index of the default language.
+pub fn default_index() -> usize {
+    LANGUAGES
+        .iter()
+        .position(|entry| entry.code == "en_us")
+        .unwrap_or(0)
+}
 
 /// Locale code for a language index.
 pub fn code(index: usize) -> &'static str {
@@ -651,6 +789,121 @@ pub fn translate(index: usize, key: &'static str) -> &'static str {
             ("Language...", "Dil..."),
             ("Refresh", "Yenile"),
         ],
+        "vi_vn" => &[
+            ("Singleplayer", "Một người chơi"),
+            ("Multiplayer", "Nhiều người chơi"),
+            ("Minecraft Realms", "Minecraft Realms"),
+            ("Options...", "Tùy chọn..."),
+            ("Quit Game", "Thoát trò chơi"),
+            ("Play Multiplayer", "Chơi nhiều người"),
+            ("Back", "Quay lại"),
+            ("Done", "Xong"),
+            ("Cancel", "Hủy"),
+            ("Create New World", "Tạo thế giới mới"),
+            ("World Name", "Tên thế giới"),
+            ("Game", "Trò chơi"),
+            ("World", "Thế giới"),
+            ("More", "Thêm"),
+            ("Game Mode", "Chế độ trò chơi"),
+            ("Difficulty", "Độ khó"),
+            ("Allow Commands", "Cho phép lệnh"),
+            ("World Type", "Loại thế giới"),
+            ("Customize", "Tùy chỉnh"),
+            (
+                "Seed for the world generator",
+                "Hạt giống cho trình tạo thế giới",
+            ),
+            (
+                "Leave blank for a random seed",
+                "Để trống để có hạt giống ngẫu nhiên",
+            ),
+            ("Generate Structures", "Tạo cấu trúc"),
+            ("Bonus Chest", "Rương thưởng"),
+            ("Game Rules", "Quy tắc trò chơi"),
+            ("Experiments", "Thí nghiệm"),
+            ("Data Packs", "Gói dữ liệu"),
+            (
+                "Scanning for games on your local network",
+                "Đang tìm trò chơi trên mạng cục bộ",
+            ),
+            ("Join Server", "Tham gia máy chủ"),
+            ("Direct Connection", "Kết nối trực tiếp"),
+            ("Add Server", "Thêm máy chủ"),
+            ("Edit", "Sửa"),
+            ("Delete", "Xóa"),
+            ("Refresh", "Làm mới"),
+            ("Language", "Ngôn ngữ"),
+            ("Language...", "Ngôn ngữ..."),
+            ("Video Settings...", "Cài đặt video..."),
+            ("Controls...", "Điều khiển..."),
+            ("Accessibility Settings...", "Cài đặt trợ năng..."),
+        ],
+        "zh_cn" => &[
+            ("Singleplayer", "单人游戏"),
+            ("Multiplayer", "多人游戏"),
+            ("Minecraft Realms", "Minecraft Realms"),
+            ("Options...", "选项..."),
+            ("Quit Game", "退出游戏"),
+            ("Play Multiplayer", "进行多人游戏"),
+            ("Back", "返回"),
+            ("Done", "完成"),
+            ("Cancel", "取消"),
+            ("Create New World", "创建新世界"),
+            ("World Name", "世界名称"),
+            ("Game", "游戏"),
+            ("World", "世界"),
+            ("More", "更多"),
+            ("Game Mode", "游戏模式"),
+            ("Difficulty", "难度"),
+            ("Allow Commands", "允许命令"),
+            ("World Type", "世界类型"),
+            ("Customize", "自定义"),
+            ("Seed for the world generator", "世界生成器的种子"),
+            ("Leave blank for a random seed", "留空可获得随机种子"),
+            ("Generate Structures", "生成结构"),
+            ("Bonus Chest", "奖励箱"),
+            ("Game Rules", "游戏规则"),
+            ("Experiments", "实验性内容"),
+            ("Data Packs", "数据包"),
+            (
+                "Scanning for games on your local network",
+                "正在扫描局域网上的游戏",
+            ),
+            ("Join Server", "加入服务器"),
+            ("Direct Connection", "直接连接"),
+            ("Add Server", "添加服务器"),
+            ("Edit", "编辑"),
+            ("Delete", "删除"),
+            ("Refresh", "刷新"),
+            ("Language", "语言"),
+            ("Language...", "语言..."),
+            ("Video Settings...", "视频设置..."),
+            ("Controls...", "控制..."),
+            ("Accessibility Settings...", "辅助功能设置..."),
+        ],
+        "zh_tw" => &[
+            ("Singleplayer", "單人遊戲"),
+            ("Multiplayer", "多人遊戲"),
+            ("Options...", "選項..."),
+            ("Quit Game", "結束遊戲"),
+            ("Back", "返回"),
+            ("Done", "完成"),
+            ("Cancel", "取消"),
+            ("Create New World", "建立新世界"),
+            ("World Name", "世界名稱"),
+            ("Game", "遊戲"),
+            ("World", "世界"),
+            ("More", "更多"),
+            ("Game Mode", "遊戲模式"),
+            ("Difficulty", "難度"),
+            ("Allow Commands", "允許指令"),
+            ("World Type", "世界類型"),
+            ("Generate Structures", "生成結構"),
+            ("Bonus Chest", "獎勵箱"),
+            ("Language", "語言"),
+            ("Language...", "語言..."),
+            ("Refresh", "重新整理"),
+        ],
         _ => &[],
     };
     entries
@@ -666,12 +919,22 @@ mod tests {
 
     #[test]
     fn language_list_is_unique_and_non_empty() {
-        assert!(LANGUAGES.len() >= 60);
+        assert!(LANGUAGES.len() >= 90);
         let mut codes = std::collections::HashSet::new();
         for entry in LANGUAGES {
             assert!(codes.insert(entry.code));
             assert!(!entry.name.is_empty());
             assert!(!entry.native.is_empty());
+        }
+    }
+
+    #[test]
+    fn required_languages_are_present() {
+        for code in ["en_us", "en_gb", "vi_vn", "zh_cn", "zh_tw"] {
+            assert!(
+                LANGUAGES.iter().any(|entry| entry.code == code),
+                "missing language: {code}"
+            );
         }
     }
 

@@ -103,9 +103,15 @@ fn header(painter: &Painter, rect: Rect, state: &MenuState, visuals: &Visuals, i
             pos2(rect.min.x, rect.min.y + visuals.px(12.0)),
             vec2(rect.width(), h),
         );
-        visuals
-            .font
-            .draw_centered(painter, title_rect, title, visuals.scale + 1, TEXT, true);
+        widgets::draw_text_centered(
+            painter,
+            title_rect,
+            title,
+            visuals.scale + 1,
+            TEXT,
+            true,
+            visuals,
+        );
     }
     let sep_y = rect.min.y + visuals.px(44.0);
     widgets::separator(
@@ -1535,7 +1541,7 @@ fn language(
                 Color32::from_rgba_premultiplied(80, 100, 140, 130),
             );
         }
-        visuals.font.draw(
+        widgets::draw_text(
             ui.painter(),
             row.min + vec2(visuals.px(3.0), 0.0),
             entry.name,
@@ -1546,25 +1552,28 @@ fn language(
                 TEXT
             },
             true,
+            visuals,
         );
-        visuals.font.draw(
+        widgets::draw_text(
             ui.painter(),
             row.min + vec2(visuals.px(3.0), visuals.px(9.0)),
             entry.native,
             visuals.scale - 1,
             DIM,
             false,
+            visuals,
         );
     }
 
     let selected = LANGUAGES[state.selected_language.min(LANGUAGES.len() - 1)];
-    visuals.font.draw(
+    widgets::draw_text(
         ui.painter(),
         right.min + vec2(visuals.px(12.0), visuals.px(12.0)),
         selected.name,
         visuals.scale + 1,
         TEXT,
         true,
+        visuals,
     );
     visuals.font.draw(
         ui.painter(),

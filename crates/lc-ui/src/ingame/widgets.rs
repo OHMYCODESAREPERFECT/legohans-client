@@ -1,8 +1,8 @@
 //! Minecraft-style widgets drawn from the supplied nine-slice sprites.
 
 use egui::{
-    Color32, Context, Event, Key, Painter, Pos2, Rect, Response, Sense, TextureHandle, TextureId,
-    Ui, Vec2, pos2, vec2,
+    Align2, Color32, Context, Event, FontId, Key, Painter, Pos2, Rect, Response, Sense,
+    TextureHandle, TextureId, Ui, Vec2, pos2, vec2,
 };
 
 use super::{assets::Textures, font::BitmapFont, splash::SplashText};
@@ -37,6 +37,55 @@ impl Visuals {
     /// Multiply a GUI-pixel length by the current scale.
     pub fn px(&self, value: f32) -> f32 {
         value * self.scale as f32
+    }
+}
+
+/// Draw text with the supplied bitmap font when possible, falling back to egui's bundled font
+/// for scripts the ASCII atlas cannot represent.
+pub fn draw_text(
+    painter: &Painter,
+    pos: Pos2,
+    text: &str,
+    scale: u32,
+    color: Color32,
+    shadow: bool,
+    visuals: &Visuals,
+) {
+    if text.is_ascii() {
+        visuals.font.draw(painter, pos, text, scale, color, shadow);
+    } else {
+        painter.text(
+            pos,
+            Align2::LEFT_TOP,
+            text,
+            FontId::proportional(8.0 * scale.max(1) as f32),
+            color,
+        );
+    }
+}
+
+/// Centered variant of [`draw_text`].
+pub fn draw_text_centered(
+    painter: &Painter,
+    rect: Rect,
+    text: &str,
+    scale: u32,
+    color: Color32,
+    shadow: bool,
+    visuals: &Visuals,
+) {
+    if text.is_ascii() {
+        visuals
+            .font
+            .draw_centered(painter, rect, text, scale, color, shadow);
+    } else {
+        painter.text(
+            rect.center(),
+            Align2::CENTER_CENTER,
+            text,
+            FontId::proportional(8.0 * scale.max(1) as f32),
+            color,
+        );
     }
 }
 
@@ -220,13 +269,14 @@ pub fn button(ui: &mut Ui, rect: Rect, label: &str, visuals: &Visuals, enabled: 
     } else {
         rect
     };
-    visuals.font.draw_centered(
+    draw_text_centered(
         ui.painter(),
         text_rect,
         label,
         visuals.scale + 1,
         text_color,
         true,
+        visuals,
     );
     response
 }
@@ -507,7 +557,7 @@ pub fn editable_text_field(
     } else {
         Color32::from_rgb(234, 234, 234)
     };
-    visuals.font.draw(
+    draw_text(
         ui.painter(),
         pos2(
             rect.min.x + visuals.px(4.0),
@@ -517,6 +567,7 @@ pub fn editable_text_field(
         visuals.scale,
         color,
         true,
+        visuals,
     );
 
     if focused && (ui.input(|input| input.time * 2.0) as u64).is_multiple_of(2) {

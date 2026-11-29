@@ -14,7 +14,7 @@ pub mod splash;
 pub mod state;
 pub mod widgets;
 
-use egui::{CornerRadius, ViewportBuilder};
+use egui::{CornerRadius, FontData, FontDefinitions, FontFamily, ViewportBuilder};
 use state::{LOADING_DURATION, Screen};
 
 use self::{
@@ -22,6 +22,31 @@ use self::{
     state::MenuState,
     widgets::{Visuals, gui_scale},
 };
+
+/// Install system fonts as fallbacks for scripts the supplied ASCII atlas cannot render.
+fn install_system_fonts(ctx: &egui::Context) {
+    #[cfg(target_os = "windows")]
+    {
+        let mut fonts = FontDefinitions::default();
+        for (name, path) in [
+            ("ui-cjk", r"C:\Windows\Fonts\msyh.ttc"),
+            ("ui-latin", r"C:\Windows\Fonts\segoeui.ttf"),
+        ] {
+            if let Ok(bytes) = std::fs::read(path) {
+                fonts.font_data.insert(
+                    name.to_string(),
+                    std::sync::Arc::new(FontData::from_owned(bytes)),
+                );
+                if let Some(family) = fonts.families.get_mut(&FontFamily::Proportional) {
+                    family.push(name.to_string());
+                }
+            }
+        }
+        ctx.set_fonts(fonts);
+    }
+    #[cfg(not(target_os = "windows"))]
+    let _ = ctx;
+}
 
 /// A native window containing the visual-only in-game menu.
 pub struct IngameApp {
@@ -34,6 +59,7 @@ pub struct IngameApp {
 impl IngameApp {
     /// Build the app for one starting screen.
     pub fn new(ctx: &egui::Context, screen: Screen) -> Self {
+        install_system_fonts(ctx);
         let mut state = MenuState::new(screen);
         if let Ok(index) = std::env::var("LC_INGAME_SPLASH")
             && let Ok(index) = index.parse::<usize>()

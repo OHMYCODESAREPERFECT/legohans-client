@@ -229,7 +229,7 @@ impl MenuState {
             time: 0.0,
             transition: 0.0,
             world_tab: 0,
-            selected_language: 0,
+            selected_language: super::i18n::default_index(),
             language_scroll: 0.0,
             world_name: "New World".to_string(),
             name_cursor: "New World".len(),
