@@ -435,14 +435,13 @@ fn loading(painter: &Painter, rect: Rect, state: &MenuState, visuals: &Visuals) 
     draw_image(painter, &visuals.textures.loading, rect);
 }
 
-fn list_screen_frame(
+fn multiplayer(
     ui: &mut Ui,
     rect: Rect,
     state: &mut MenuState,
     visuals: &Visuals,
     panorama: &mut Panorama,
-    inworld: bool,
-) -> (Rect, Rect, Rect) {
+) {
     backdrop(
         ui.painter(),
         rect,
@@ -451,88 +450,113 @@ fn list_screen_frame(
         state.yaw(),
         state.pitch(),
     );
-    header(ui.painter(), rect, state, visuals, inworld);
-    footer(ui.painter(), rect, state, visuals, inworld);
+    ui.painter().rect_filled(
+        rect,
+        egui::CornerRadius::ZERO,
+        Color32::from_black_alpha(80),
+    );
+    header(ui.painter(), rect, state, visuals, false);
 
-    let top = rect.min.y + visuals.px(52.0);
-    let bottom = rect.max.y - visuals.px(26.0);
-    let side = visuals.px(10.0);
-    let gap = visuals.px(8.0);
-    let list_w = ((rect.width() - side * 2.0 - gap) * 0.62).floor();
-    let list_rect = Rect::from_min_max(
-        pos2(rect.min.x + side, top),
-        pos2(rect.min.x + side + list_w, bottom),
+    // Empty server list: only the LAN scan message and bouncing dots are shown.
+    let list = Rect::from_min_max(
+        pos2(
+            rect.min.x + rect.width() * 0.14,
+            rect.min.y + rect.height() * 0.12,
+        ),
+        pos2(
+            rect.max.x - rect.width() * 0.14,
+            rect.min.y + rect.height() * 0.75,
+        ),
     );
-    let detail_rect = Rect::from_min_max(
-        pos2(list_rect.max.x + gap, top),
-        pos2(rect.max.x - side, bottom),
-    );
-    let buttons_rect = Rect::from_min_max(
-        pos2(rect.min.x + side, top),
-        pos2(rect.max.x - side, bottom),
-    );
-    (list_rect, detail_rect, buttons_rect)
-}
-
-fn multiplayer(
-    ui: &mut Ui,
-    rect: Rect,
-    state: &mut MenuState,
-    visuals: &Visuals,
-    panorama: &mut Panorama,
-) {
-    let (list_rect, detail_rect, buttons_rect) =
-        list_screen_frame(ui, rect, state, visuals, panorama, false);
-    widgets::list_background(ui.painter(), list_rect, visuals, false);
-    visuals.font.draw_centered(
-        ui.painter(),
-        list_rect,
-        "No servers saved.",
-        visuals.scale,
-        DIM,
-        true,
-    );
-
-    widgets::panel(ui.painter(), detail_rect, visuals, false);
+    widgets::list_background(ui.painter(), list, visuals, false);
     visuals.font.draw_centered(
         ui.painter(),
         Rect::from_center_size(
-            detail_rect.center(),
-            vec2(detail_rect.width() * 0.9, visuals.px(16.0)),
+            pos2(rect.center().x, rect.min.y + rect.height() * 0.33),
+            vec2(rect.width() * 0.8, visuals.px(18.0)),
         ),
-        "Add a server to see it here.",
-        visuals.scale,
-        DIM,
+        "Scanning for games on your local network",
+        visuals.scale + 1,
+        TEXT,
         true,
     );
+    for i in 0..3 {
+        let offset = (state.time * 3.0 + i as f32 * 0.9).sin() * visuals.px(2.0);
+        let dot = Rect::from_center_size(
+            pos2(
+                rect.center().x + (i as f32 - 1.0) * visuals.px(9.0),
+                rect.min.y + rect.height() * 0.40 + offset,
+            ),
+            vec2(visuals.px(3.0), visuals.px(3.0)),
+        );
+        ui.painter()
+            .rect_filled(dot, egui::CornerRadius::ZERO, Color32::WHITE);
+    }
 
-    let bw = visuals.px(200.0);
-    let bh = visuals.px(20.0);
-    let gap = visuals.px(4.0);
-    let by = buttons_rect.max.y - (bh * 3.0 + gap * 2.0);
-    let left = buttons_rect.min.x + visuals.px(2.0);
-    // Visual-only: server connections are intentionally not implemented.
+    let sep_y = rect.min.y + rect.height() * 0.75;
+    ui.painter().rect_filled(
+        Rect::from_min_size(pos2(rect.min.x, sep_y), vec2(rect.width(), visuals.px(1.0))),
+        egui::CornerRadius::ZERO,
+        Color32::from_gray(70),
+    );
+
+    let x0 = rect.min.x + rect.width() * 0.14;
+    let gap = rect.width() * 0.008;
+    let top_w = rect.width() * 0.235;
+    let btn_h = rect.height() * 0.09;
+    let row1 = rect.min.y + rect.height() * 0.775;
     widgets::button(
         ui,
-        Rect::from_min_size(pos2(left, by), vec2(bw, bh)),
-        "Play Selected Server",
+        Rect::from_min_size(pos2(x0, row1), vec2(top_w, btn_h)),
+        "Join Server",
+        visuals,
+        false,
+    );
+    widgets::button(
+        ui,
+        Rect::from_min_size(pos2(x0 + top_w + gap, row1), vec2(top_w, btn_h)),
+        "Direct Connection",
         visuals,
         true,
     );
-    if widgets::button(
+    widgets::button(
         ui,
-        Rect::from_min_size(pos2(left, by + bh + gap), vec2(bw, bh)),
+        Rect::from_min_size(pos2(x0 + (top_w + gap) * 2.0, row1), vec2(top_w, btn_h)),
         "Add Server",
         visuals,
         true,
-    )
-    .clicked()
-    {
-        state.go(Screen::Multiplayer);
-    }
+    );
+
+    let row2 = rect.min.y + rect.height() * 0.885;
+    let small_w = rect.width() * 0.176;
+    let wide_w = rect.width() * 0.18;
+    widgets::button(
+        ui,
+        Rect::from_min_size(pos2(x0, row2), vec2(small_w, btn_h)),
+        "Edit",
+        visuals,
+        false,
+    );
+    widgets::button(
+        ui,
+        Rect::from_min_size(pos2(x0 + small_w + gap, row2), vec2(small_w, btn_h)),
+        "Delete",
+        visuals,
+        false,
+    );
+    widgets::button(
+        ui,
+        Rect::from_min_size(pos2(x0 + (small_w + gap) * 2.0, row2), vec2(wide_w, btn_h)),
+        "Refresh",
+        visuals,
+        true,
+    );
     if widgets::button(
         ui,
-        Rect::from_min_size(pos2(left, by + (bh + gap) * 2.0), vec2(bw, bh)),
+        Rect::from_min_size(
+            pos2(x0 + (small_w + gap) * 2.0 + wide_w + gap, row2),
+            vec2(wide_w, btn_h),
+        ),
         "Back",
         visuals,
         true,
@@ -541,19 +565,6 @@ fn multiplayer(
     {
         state.back();
     }
-    widgets::button(
-        ui,
-        Rect::from_min_size(
-            pos2(
-                buttons_rect.max.x - bw - visuals.px(2.0),
-                by + (bh + gap) * 2.0,
-            ),
-            vec2(bw, bh),
-        ),
-        "Refresh",
-        visuals,
-        true,
-    );
 }
 fn world_editor_scaffold(
     ui: &mut Ui,
@@ -602,7 +613,15 @@ fn world_editor_scaffold(
         pos2(left.min.x + visuals.px(10.0), y),
         vec2(field_w, field_h),
     );
-    widgets::text_field(ui, name_rect, &state.world_name, visuals);
+    widgets::editable_text_field(
+        ui,
+        name_rect,
+        &mut state.world_name,
+        &mut state.name_cursor,
+        "world-name",
+        "World Name",
+        visuals,
+    );
     y += field_h + visuals.px(12.0);
     widgets::label(
         ui.painter(),
@@ -612,16 +631,19 @@ fn world_editor_scaffold(
         TEXT,
     );
     y += visuals.px(12.0);
-    let seed_text = if state.seed.is_empty() {
-        "[leave blank for random]"
-    } else {
-        &state.seed
-    };
     let seed_rect = Rect::from_min_size(
         pos2(left.min.x + visuals.px(10.0), y),
         vec2(field_w, field_h),
     );
-    widgets::text_field(ui, seed_rect, seed_text, visuals);
+    widgets::editable_text_field(
+        ui,
+        seed_rect,
+        &mut state.seed,
+        &mut state.seed_cursor,
+        "seed",
+        "Leave blank for a random seed",
+        visuals,
+    );
     y += field_h + visuals.px(18.0);
     let bw = field_w.min(visuals.px(200.0));
     let world_type = format!(
@@ -902,7 +924,15 @@ fn create_world(
             pos2(field_x, rect.min.y + rect.height() * 0.197),
             vec2(field_w, rect.height() * 0.082),
         );
-        widgets::text_field(ui, field_rect, &state.world_name, visuals);
+        widgets::editable_text_field(
+            ui,
+            field_rect,
+            &mut state.world_name,
+            &mut state.name_cursor,
+            "world-name",
+            "World Name",
+            visuals,
+        );
 
         let button_y = rect.min.y + rect.height() * 0.313;
         let button_h = rect.height() * 0.078;
@@ -1007,12 +1037,15 @@ fn create_world(
             pos2(wx, seed_label_y + rect.height() * 0.045),
             vec2(ww, rect.height() * 0.12),
         );
-        let seed_text = if state.seed.is_empty() {
-            "Leave blank for a random seed"
-        } else {
-            &state.seed
-        };
-        widgets::text_field(ui, seed_rect, seed_text, visuals);
+        widgets::editable_text_field(
+            ui,
+            seed_rect,
+            &mut state.seed,
+            &mut state.seed_cursor,
+            "seed",
+            "Leave blank for a random seed",
+            visuals,
+        );
 
         let toggle_x = rect.max.x - wx - ww * 0.11;
         let toggle_w = ww * 0.11;

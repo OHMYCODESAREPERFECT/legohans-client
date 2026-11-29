@@ -1,8 +1,8 @@
 //! Minecraft-style widgets drawn from the supplied nine-slice sprites.
 
 use egui::{
-    Color32, Context, Painter, Pos2, Rect, Response, Sense, TextureHandle, TextureId, Ui, Vec2,
-    pos2, vec2,
+    Color32, Context, Event, Key, Painter, Pos2, Rect, Response, Sense, TextureHandle, TextureId,
+    Ui, Vec2, pos2, vec2,
 };
 
 use super::{assets::Textures, font::BitmapFont, splash::SplashText};
@@ -420,6 +420,122 @@ pub fn gui_scale(size: Vec2) -> u32 {
     let by_height = (size.y / 360.0).floor();
     let by_width = (size.x / 640.0).floor();
     (by_height.min(by_width) as u32).clamp(1, 3)
+}
+
+/// Draw an editable Minecraft text field backed by the bundled pixel font.
+pub fn editable_text_field(
+    ui: &mut Ui,
+    rect: Rect,
+    text: &mut String,
+    cursor: &mut usize,
+    id: &str,
+    placeholder: &str,
+    visuals: &Visuals,
+) -> Response {
+    let response = ui.interact(rect, ui.id().with(("mc-edit-field", id)), Sense::click());
+    if response.clicked() {
+        response.request_focus();
+    }
+    let focused = response.has_focus();
+
+    let texture = if focused {
+        &visuals.textures.text_field_focused
+    } else {
+        &visuals.textures.text_field
+    };
+    nine_slice(
+        ui.painter(),
+        texture,
+        rect,
+        1.0,
+        visuals.scale as f32,
+        Color32::WHITE,
+    );
+
+    if focused {
+        let events = ui.ctx().input(|input| input.events.clone());
+        let mut chars: Vec<char> = text.chars().collect();
+        let mut index = (*cursor).min(chars.len());
+        for event in events {
+            match event {
+                Event::Text(inserted) => {
+                    for ch in inserted.chars() {
+                        if !ch.is_control() {
+                            chars.insert(index, ch);
+                            index += 1;
+                        }
+                    }
+                }
+                Event::Paste(inserted) => {
+                    for ch in inserted.chars().filter(|ch| !ch.is_control()) {
+                        chars.insert(index, ch);
+                        index += 1;
+                    }
+                }
+                Event::Key {
+                    key, pressed: true, ..
+                } => match key {
+                    Key::Backspace if index > 0 => {
+                        chars.remove(index - 1);
+                        index -= 1;
+                    }
+                    Key::Delete if index < chars.len() => {
+                        chars.remove(index);
+                    }
+                    Key::ArrowLeft => index = index.saturating_sub(1),
+                    Key::ArrowRight => index = (index + 1).min(chars.len()),
+                    Key::Home => index = 0,
+                    Key::End => index = chars.len(),
+                    _ => {}
+                },
+                _ => {}
+            }
+        }
+        *text = chars.into_iter().collect();
+        *cursor = index;
+    }
+
+    let chars: Vec<char> = text.chars().collect();
+    let index = (*cursor).min(chars.len());
+    let shown = if chars.is_empty() {
+        placeholder
+    } else {
+        text.as_str()
+    };
+    let color = if chars.is_empty() {
+        Color32::from_rgb(128, 128, 128)
+    } else {
+        Color32::from_rgb(234, 234, 234)
+    };
+    visuals.font.draw(
+        ui.painter(),
+        pos2(
+            rect.min.x + visuals.px(4.0),
+            rect.center().y - visuals.font.line_height(visuals.scale) / 2.0,
+        ),
+        shown,
+        visuals.scale,
+        color,
+        true,
+    );
+
+    if focused && (ui.input(|input| input.time * 2.0) as u64).is_multiple_of(2) {
+        let before: String = chars[..index].iter().collect();
+        let caret_x = rect.min.x
+            + visuals.px(4.0)
+            + visuals.font.width(&before, visuals.scale)
+            + visuals.px(1.0);
+        ui.painter().rect_filled(
+            Rect::from_min_size(
+                pos2(caret_x, rect.min.y + visuals.px(3.0)),
+                vec2(visuals.px(1.0), rect.height() - visuals.px(6.0)),
+            ),
+            egui::CornerRadius::ZERO,
+            Color32::WHITE,
+        );
+    }
+
+    response
 }
 
 #[cfg(test)]

@@ -75,7 +75,7 @@ impl Screen {
             Self::Loading => "Loading",
             Self::MainMenu => "",
             Self::Singleplayer => "Select World",
-            Self::Multiplayer => "Multiplayer",
+            Self::Multiplayer => "Play Multiplayer",
             Self::CreateWorld => "Create New World",
             Self::WorldSettings => "World Settings",
             Self::Options => "Options",
@@ -234,10 +234,14 @@ pub struct MenuState {
     pub world_tab: u8,
     /// Selected language.
     pub selected_language: usize,
-    /// Fake world name field.
+    /// World name text field.
     pub world_name: String,
-    /// Fake seed field.
+    /// Cursor position in the world name field.
+    pub name_cursor: usize,
+    /// Seed text field.
     pub seed: String,
+    /// Cursor position in the seed field.
+    pub seed_cursor: usize,
     /// Mutable visual settings.
     pub settings: VisualSettings,
     /// Optional fixed panorama yaw for deterministic captures.
@@ -268,7 +272,9 @@ impl MenuState {
             world_tab: 0,
             selected_language: 0,
             world_name: "New World".to_string(),
+            name_cursor: "New World".len(),
             seed: String::new(),
+            seed_cursor: 0,
             settings: VisualSettings::default(),
             yaw_override: None,
             pitch_override: None,
