@@ -1208,9 +1208,11 @@ fn options(
     );
     header(ui.painter(), rect, state, visuals, false);
 
-    let left_x = rect.min.x + rect.width() * 0.14;
-    let right_x = rect.min.x + rect.width() * 0.58;
-    let col_w = rect.width() * 0.41;
+    let col_w = rect.width() * 0.40;
+    let col_gap = rect.width() * 0.03;
+    let group_w = col_w * 2.0 + col_gap;
+    let left_x = rect.center().x - group_w / 2.0;
+    let right_x = left_x + col_w + col_gap;
     let bh = rect.height() * 0.083;
     let gap = rect.height() * 0.021;
     let top = rect.min.y + rect.height() * 0.095;
@@ -1221,7 +1223,11 @@ fn options(
     let mut fov_fraction = (state.settings.fov.saturating_sub(30) as f32) / 80.0;
     widgets::slider(ui, fov_rect, &mut fov_fraction, visuals);
     state.settings.fov = 30 + (fov_fraction * 80.0).round().clamp(0.0, 80.0) as u8;
-    let fov_text = format!("FOV: {}", state.settings.fov);
+    let fov_text = if state.settings.fov >= 110 {
+        "FOV: Quake Pro".to_string()
+    } else {
+        format!("FOV: {}", state.settings.fov)
+    };
     widgets::draw_text_centered(
         ui.painter(),
         fov_rect,
